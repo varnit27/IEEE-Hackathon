@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Create Your Profile{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>Create Your Professional Profile</h1>
+    <p>Tell us about yourself to get personalized job recommendations tailored to your unique profile.</p>
+    
+    <form method="POST" enctype="multipart/form-data">
+        <label for="name">Full Name:</label>
+        <input type="text" id="name" name="name" required>
+        
+        <label for="email">Email Address:</label>
+        <input type="email" id="email" name="email" required>
+        
+        <label for="skills">Your Skills (comma-separated):</label>
+        <input type="text" id="skills" name="skills" 
+               placeholder="e.g., Python, Machine Learning, React, SQL" required>
+        
+        <label for="education">Education Level:</label>
+        <select id="education" name="education" required>
+            <option value="high_school">High School</option>
+            <option value="bachelors" selected>Bachelor's Degree</option>
+            <option value="masters">Master's Degree</option>
+            <option value="phd">PhD</option>
+        </select>
+        
+        <label for="experience_level">Experience Level:</label>
+        <select id="experience_level" name="experience_level" required>
+            <option value="entry" selected>Entry Level (0-2 years)</option>
+            <option value="mid">Mid Level (3-5 years)</option>
+            <option value="senior">Senior Level (6-10 years)</option>
+            <option value="lead">Lead/Principal (10+ years)</option>
+        </select>
+        
+        <label for="desired_role">Desired Job Role:</label>
+        <input type="text" id="desired_role" name="desired_role" 
+               placeholder="e.g., Software Engineer, Data Scientist, ML Engineer">
+        
+        <label for="location">Preferred Location:</label>
+        <input type="text" id="location" name="location" 
+               placeholder="e.g., Delhi, Bangalore, Remote" required>
+        
+        <label for="experience">Years of Experience:</label>
+        <input type="number" id="experience" name="experience" min="0" max="50" required>
+        
+        <label for="resume">Upload Your Resume (PDF):</label>
+        <input type="file" id="resume" name="resume" accept=".pdf" required>
+        
+        <button type="submit">🔍 Find My Perfect Jobs</button>
+    </form>
+</div>
+{% endblock %}

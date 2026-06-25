@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container" style="text-align: center;">
+    <h1>Welcome to Your Future Career</h1>
+    <p style="font-size: 18px; margin: 20px 0 40px 0;">
+        Our AI-powered platform finds perfect job matches while monitoring 
+        your mental wellbeing throughout the process.
+    </p>
+    
+    <div class="stats-container">
+        <div class="stat-card">
+            <span class="stat-number">10,000+</span>
+            <span class="stat-label">Active Jobs</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-number">95%</span>
+            <span class="stat-label">Match Accuracy</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-number">🧘</span>
+            <span class="stat-label">Wellness Support</span>
+        </div>
+    </div>
+    
+    <!-- Two main options -->
+    <div style="display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; margin-top: 40px;">
+        <a href="/register" class="button" style="font-size: 18px; padding: 18px 45px;">
+            🎯 Find Jobs
+        </a>
+        <a href="/wellness" class="button" style="font-size: 18px; padding: 18px 45px; background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);">
+            💚 Wellness Check-In
+        </a>
+    </div>
+    
+    <p style="margin-top: 30px; color: #999; font-size: 14px;">
+        Job hunting is stressful. We help you find opportunities while keeping your mental health in check.
+    </p>
+</div>
+{% endblock %}

@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}Wellness Check-In{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>🧘 Wellness Check-In</h1>
+    <p>Job searching can be stressful. Let's check in on how you're feeling.</p>
+    <p style="color: #666; font-size: 14px; margin-bottom: 30px;">
+        <em>Your responses are analyzed locally and never stored.</em>
+    </p>
+    
+    <!-- Mode Selection -->
+    <div style="display: flex; gap: 15px; margin-bottom: 30px; justify-content: center;">
+        <button onclick="showMode('text')" id="textBtn" class="mode-btn active">
+            ✍️ Text Mode
+        </button>
+        <button onclick="showMode('voice')" id="voiceBtn" class="mode-btn">
+            🎤 Voice Mode
+        </button>
+    </div>
+    
+    <!-- TEXT MODE FORM -->
+    <div id="textMode">
+        <form method="POST" action="/wellness/analyze">
+            {% for question in questions %}
+            <label for="question_{{ loop.index0 }}">{{ question }}</label>
+            <textarea 
+                id="question_{{ loop.index0 }}" 
+                name="question_{{ loop.index0 }}" 
+                rows="3" 
+                required
+                placeholder="Take your time to reflect..."
+                style="width: 100%; padding: 14px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 16px; font-family: inherit; margin-bottom: 25px;"
+            ></textarea>
+            {% endfor %}
+            
+            <button type="submit">🔍 Analyze My Wellness</button>
+        </form>
+    </div>
+    
+    <!-- VOICE MODE -->
+    <div id="voiceMode" style="display: none;">
+        <div style="text-align: center; padding: 40px; background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%); border-radius: 15px;">
+            <h2 id="voiceQuestion" style="color: #667eea; margin-bottom: 30px;">
+                {{ questions[0] }}
+            </h2>
+            
+            <div id="voiceStatus" style="margin: 30px 0; font-size: 18px; color: #666;">
+                Click the microphone to start speaking
+            </div>
+            
+            <button id="micButton" onclick="toggleRecording()" 
+                    style="width: 120px; height: 120px; border-radius: 50%; border: none; 
+                           background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+                           color: white; font-size: 48px; cursor: pointer; 
+                           box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4); transition: all 0.3s;">
+                🎤
+            </button>
+            
+            <div id="transcript" style="margin-top: 30px; padding: 20px; background: white; 
+                                       border-radius: 10px; min-height: 100px; text-align: left; display: none;">
+                <strong>You said:</strong> <span id="transcriptText"></span>
+            </div>
+            
+            <div id="voiceProgress" style="margin-top: 20px; color: #667eea; font-weight: 600;">
+                Question 1 of 4
+            </div>
+            
+            <div id="voiceControls" style="margin-top: 30px; display: none;">
+                <button onclick="nextQuestion()" class="button">Next Question →</button>
+            </div>
+            
+            <form id="voiceForm" method="POST" action="/wellness/analyze" style="display: none;">
+                <input type="hidden" name="question_0" id="voice_q0">
+                <input type="hidden" name="question_1" id="voice_q1">
+                <input type="hidden" name="question_2" id="voice_q2">
+                <input type="hidden" name="question_3" id="voice_q3">
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Voice Mode State
+let currentQuestion = 0;
+const questions = {{ questions|tojson }};
+const voiceAnswers = ['', '', '', ''];
+let isRecording = false;
+let recognition = null;
+
+// Initialize Speech Recognition
+if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.lang = 'en-US';
+    
+    recognition.onresult = function(event) {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById('transcriptText').textContent = transcript;
+        document.getElementById('transcript').style.display = 'block';
+        voiceAnswers[currentQuestion] = transcript;
+        document.getElementById('voiceControls').style.display = 'block';
+        document.getElementById('voiceStatus').textContent = '✅ Got it! Click Next to continue.';
+        isRecording = false;
+        document.getElementById('micButton').textContent = '🎤';
+    };
+    
+    recognition.onerror = function(event) {
+        console.error('Speech recognition error:', event.error);
+        document.getElementById('voiceStatus').textContent = '❌ Error: ' + event.error;
+        isRecording = false;
+        document.getElementById('micButton').textContent = '🎤';
+    };
+    
+    recognition.onend = function() {
+        if (isRecording) {
+            document.getElementById('voiceStatus').textContent = 'Listening stopped. Click mic to try again.';
+        }
+        isRecording = false;
+        document.getElementById('micButton').textContent = '🎤';
+    };
+}
+
+// Mode switching
+function showMode(mode) {
+    if (mode === 'text') {
+        document.getElementById('textMode').style.display = 'block';
+        document.getElementById('voiceMode').style.display = 'none';
+        document.getElementById('textBtn').classList.add('active');
+        document.getElementById('voiceBtn').classList.remove('active');
+    } else {
+        document.getElementById('textMode').style.display = 'none';
+        document.getElementById('voiceMode').style.display = 'block';
+        document.getElementById('textBtn').classList.remove('active');
+        document.getElementById('voiceBtn').classList.add('active');
+    }
+}
+
+// Toggle recording
+function toggleRecording() {
+    if (!recognition) {
+        alert('Speech recognition is not supported in your browser. Please use Chrome or Edge.');
+        return;
+    }
+    
+    if (isRecording) {
+        recognition.stop();
+        isRecording = false;
+        document.getElementById('micButton').textContent = '🎤';
+        document.getElementById('voiceStatus').textContent = 'Stopped recording';
+    } else {
+        isRecording = true;
+        document.getElementById('micButton').textContent = '🔴';
+        document.getElementById('voiceStatus').textContent = '🎤 Listening... Speak now!';
+        document.getElementById('transcript').style.display = 'none';
+        document.getElementById('voiceControls').style.display = 'none';
+        recognition.start();
+    }
+}
+
+// Next question
+function nextQuestion() {
+    currentQuestion++;
+    
+    if (currentQuestion >= questions.length) {
+        // All questions answered - submit
+        document.getElementById('voice_q0').value = voiceAnswers[0];
+        document.getElementById('voice_q1').value = voiceAnswers[1];
+        document.getElementById('voice_q2').value = voiceAnswers[2];
+        document.getElementById('voice_q3').value = voiceAnswers[3];
+        document.getElementById('voiceForm').submit();
+        return;
+    }
+    
+    // Show next question
+    document.getElementById('voiceQuestion').textContent = questions[currentQuestion];
+    document.getElementById('voiceProgress').textContent = `Question ${currentQuestion + 1} of ${questions.length}`;
+    document.getElementById('transcript').style.display = 'none';
+    document.getElementById('voiceControls').style.display = 'none';
+    document.getElementById('voiceStatus').textContent = 'Click the microphone to answer';
+}
+</script>
+
+<style>
+.mode-btn {
+    padding: 12px 30px;
+    border: 2px solid #667eea;
+    background: white;
+    color: #667eea;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 600;
+    transition: all 0.3s;
+}
+
+.mode-btn.active {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.mode-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+#micButton:hover {
+    transform: scale(1.1);
+}
+
+#micButton:active {
+    transform: scale(0.95);
+}
+</style>
+{% endblock %}

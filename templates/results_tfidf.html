@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Your Job Recommendations{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>Your Personalized Job Matches, {{ user.name }}</h1>
+    <p>Based on your profile, here are the best opportunities we found using our AI matching algorithm.</p>
+    
+    {% if jobs %}
+        <!-- Dashboard Stats -->
+        <div class="stats-container">
+            <div class="stat-card">
+                <span class="stat-number">{{ jobs|length }}</span>
+                <span class="stat-label">Jobs Found</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number">{{ "%.0f"|format(jobs[0].final_score * 100) }}%</span>
+                <span class="stat-label">Top Match</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number">{{ "%.0f"|format((jobs|sum(attribute='final_score')/jobs|length) * 100) }}%</span>
+                <span class="stat-label">Average Match</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number">{{ jobs|selectattr('final_score', '>', 0.5)|list|length }}</span>
+                <span class="stat-label">Strong Matches (>50%)</span>
+            </div>
+        </div>
+
+        <!-- Filter and Sort Controls -->
+        <div class="filter-controls">
+            <label for="sortBy">Sort by:</label>
+            <select id="sortBy" onchange="sortJobs(this.value)">
+                <option value="relevance">Relevance (Default)</option>
+                <option value="title">Job Title</option>
+                <option value="company">Company Name</option>
+            </select>
+
+            <label for="filterMatch">Filter:</label>
+            <select id="filterMatch" onchange="filterJobs(this.value)">
+                <option value="all">All Jobs</option>
+                <option value="high">High Match (>60%)</option>
+                <option value="medium">Medium Match (40-60%)</option>
+                <option value="low">All Matches (>20%)</option>
+            </select>
+
+            <button onclick="window.print()" style="margin-left: auto; padding: 10px 20px;">
+                📄 Print/Save as PDF
+            </button>
+        </div>
+
+        <h2>Top Recommendations</h2>
+        
+        <!-- Job Cards -->
+        <div id="jobContainer">
+            {% for job in jobs %}
+            <div class="job-card" data-score="{{ job.final_score }}" data-title="{{ job.title }}" data-company="{{ job.company_name }}">
+                <h3>{{ job.title }}</h3>
+                
+                <div class="meta">
+                    <span><strong>🏢 Company:</strong> {{ job.company_name }}</span>
+                    <span><strong>📍 Location:</strong> {{ job.location }}</span>
+                </div>
+                
+                <p class="match-reason">{{ job.match_reason }}</p>
+
+                <!-- Job Description -->
+                <div class="description">
+                    {% if job.description is iterable and not job.description is string %}
+                        {% for line in job.description[:3] %}
+                            <p>{{ line }}</p>
+                        {% endfor %}
+                        {% if job.description|length > 3 %}
+                            <p style="color: #999; font-style: italic;">... and more details</p>
+                        {% endif %}
+                    {% else %}
+                        <p>{{ job.description[:300] }}...</p>
+                    {% endif %}
+                </div>
+
+                <!-- Detailed Breakdown -->
+                <details style="margin-top: 15px;">
+                    <summary style="cursor: pointer; color: #667eea; font-weight: 600;">
+                        📊 View Match Breakdown
+                    </summary>
+                    <div style="margin-top: 10px; padding: 15px; background: #f8f9fa; border-radius: 10px;">
+                        <p><strong>Skills Match:</strong> {{ "%.0f"|format(job.get('skill_score', 0) * 100) }}%</p>
+                        <p><strong>Title Relevance:</strong> {{ "%.0f"|format(job.get('title_score', 0) * 100) }}%</p>
+                        <p><strong>Experience Match:</strong> {{ "%.0f"|format(job.get('exp_score', 0) * 100) }}%</p>
+                        <p><strong>Education Match:</strong> {{ "%.0f"|format(job.get('edu_score', 0) * 100) }}%</p>
+                        <p><strong>Resume Similarity:</strong> {{ "%.0f"|format(job.get('resume_score', 0) * 100) }}%</p>
+                    </div>
+                </details>
+
+                <div class="apply-button">
+                    {% if job.share_url %}
+                        <a href="{{ job.share_url }}" target="_blank">🚀 View & Apply</a>
+                    {% elif job.apply_options and job.apply_options|length > 0 %}
+                        <a href="{{ job.apply_options[0].link }}" target="_blank">🚀 View & Apply</a>
+                    {% elif job.related_links and job.related_links|length > 0 %}
+                        <a href="{{ job.related_links[0].link }}" target="_blank">🚀 View & Apply</a>
+                    {% else %}
+                        <span style="color: #999;">Link not available</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div style="text-align: center; margin-top: 50px;">
+            <a href="/register" class="button">🔄 Search Again with New Profile</a>
+        </div>
+
+    {% else %}
+        <div style="text-align: center; padding: 60px;">
+            <h2>No jobs found matching your criteria</h2>
+            <p style="margin: 20px 0;">Try broadening your search by:</p>
+            <ul style="text-align: left; max-width: 400px; margin: 0 auto;">
+                <li>Adding more skills</li>
+                <li>Changing your location to a larger city</li>
+                <li>Using a more general job title</li>
+            </ul>
+            <br>
+            <a href="/register" class="button">🔄 Try Again</a>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+// JavaScript for filtering and sorting
+function sortJobs(criteria) {
+    const container = document.getElementById('jobContainer');
+    const jobs = Array.from(container.children);
+    
+    jobs.sort((a, b) => {
+        if (criteria === 'relevance') {
+            return parseFloat(b.dataset.score) - parseFloat(a.dataset.score);
+        } else if (criteria === 'title') {
+            return a.dataset.title.localeCompare(b.dataset.title);
+        } else if (criteria === 'company') {
+            return a.dataset.company.localeCompare(b.dataset.company);
+        }
+        return 0;
+    });
+    
+    jobs.forEach(job => container.appendChild(job));
+}
+
+function filterJobs(criteria) {
+    const jobs = document.querySelectorAll('.job-card');
+    
+    jobs.forEach(job => {
+        const score = parseFloat(job.dataset.score);
+        let show = true;
+        
+        if (criteria === 'high') {
+            show = score > 0.6;
+        } else if (criteria === 'medium') {
+            show = score >= 0.4 && score <= 0.6;
+        } else if (criteria === 'low') {
+            show = score > 0.2;
+        }
+        
+        job.style.display = show ? 'block' : 'none';
+    });
+}
+</script>
+
+<style>
+/* Print styles */
+@media print {
+    .navbar, .filter-controls, .apply-button, button { display: none; }
+    .job-card { page-break-inside: avoid; border: 1px solid #ddd; }
+    body { background: white; }
+    .container { box-shadow: none; }
+}
+
+details summary {
+    padding: 10px;
+}
+
+details[open] summary {
+    margin-bottom: 10px;
+}
+</style>
+{% endblock %}

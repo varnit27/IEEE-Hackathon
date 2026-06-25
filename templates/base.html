@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{% block title %}CareerWell AI{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="navbar">
+        <div>
+            <h1>🎯 CareerWell AI</h1>
+            <span class="tagline">Jobs + Wellness, Powered by AI</span>
+        </div>
+        <div style="display: flex; gap: 20px; align-items: center;">
+            <a href="/" style="color: #667eea; text-decoration: none; font-weight: 600;">Home</a>
+            <a href="/register" style="color: #667eea; text-decoration: none; font-weight: 600;">Find Jobs</a>
+            <a href="/wellness" style="color: #4caf50; text-decoration: none; font-weight: 600;">Wellness</a>
+        </div>
+    </div>
+    
+    {% block content %}{% endblock %}
+</body>
+</html>

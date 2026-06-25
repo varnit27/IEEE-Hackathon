@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Your Wellness Report{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>🌟 Your Wellness Report</h1>
+    <p>Based on your responses, here's what we found:</p>
+    
+    {% if analysis %}
+        <!-- Wellness Score -->
+        <div class="stats-container">
+            <div class="stat-card" style="grid-column: span 2;">
+                <span class="stat-number" style="color: {% if analysis.stress_level < 30 %}#4caf50{% elif analysis.stress_level < 70 %}#ff9800{% else %}#f44336{% endif %}">
+                    {{ analysis.stress_level }}
+                </span>
+                <span class="stat-label">Stress Level (0-100)</span>
+                <p style="margin-top: 10px; font-size: 18px; font-weight: 600;">
+                    {{ analysis.wellness_category }}
+                </p>
+            </div>
+            
+            <div class="stat-card">
+                <span class="stat-number">{{ "%.2f"|format(analysis.sentiment_score) }}</span>
+                <span class="stat-label">Sentiment Score</span>
+                <small style="color: #999;">(-1 to +1)</small>
+            </div>
+        </div>
+
+        <!-- Indicators -->
+        <h2>📊 What We Noticed</h2>
+        <div style="background: #f8f9fa; padding: 20px; border-radius: 15px; margin-bottom: 30px;">
+            <ul style="list-style: none; padding: 0;">
+                {% for indicator in analysis.indicators %}
+                <li style="padding: 10px 0; border-bottom: 1px solid #e0e0e0;">
+                    ⚠️ {{ indicator }}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Suggestions -->
+        <h2>💡 Wellness Recommendations</h2>
+        <div style="background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%); padding: 20px; border-radius: 15px; margin-bottom: 30px;">
+            <ul style="list-style: none; padding: 0;">
+                {% for suggestion in analysis.suggestions %}
+                <li style="padding: 10px 0; border-bottom: 1px solid #e0e0e0;">
+                    ✨ {{ suggestion }}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Adjusted Job Recommendations -->
+        <h2>🎯 Personalized Actions</h2>
+        <div style="background: white; border: 2px solid #667eea; padding: 25px; border-radius: 15px;">
+            {% if analysis.stress_level > 60 %}
+                <h3 style="color: #f44336; margin-top: 0;">High Stress Detected</h3>
+                <p>We recommend taking a break before continuing your job search. Consider:</p>
+                <ul>
+                    <li>Taking a 15-minute walk or meditation break</li>
+                    <li>Talking to a friend or counselor</li>
+                    <li>Revisiting your search with filters for remote or flexible roles</li>
+                </ul>
+                <a href="/wellness" class="button" style="margin-top: 20px;">Check In Again Later</a>
+            {% elif analysis.stress_level > 40 %}
+                <h3 style="color: #ff9800; margin-top: 0;">Moderate Stress</h3>
+                <p>You're managing, but let's make your search easier:</p>
+                <ul>
+                    <li>We'll prioritize jobs with better work-life balance</li>
+                    <li>Consider setting daily application limits</li>
+                    <li>Take regular breaks between applications</li>
+                </ul>
+                <a href="/recommendations" class="button" style="margin-top: 20px;">View Wellness-Optimized Jobs</a>
+            {% else %}
+                <h3 style="color: #4caf50; margin-top: 0;">Great Mental State!</h3>
+                <p>You're in a healthy space. Keep it up with these tips:</p>
+                <ul>
+                    <li>Maintain your current self-care routine</li>
+                    <li>Continue your focused job search</li>
+                    <li>Celebrate small wins along the way</li>
+                </ul>
+                <a href="/recommendations" class="button" style="margin-top: 20px;">Continue Job Search</a>
+            {% endif %}
+        </div>
+
+        <div style="text-align: center; margin-top: 40px;">
+            <a href="/" style="color: #667eea; text-decoration: none;">← Back to Home</a>
+        </div>
+
+    {% else %}
+        <p>No wellness data available. Please complete the check-in first.</p>
+        <a href="/wellness" class="button">Start Wellness Check-In</a>
+    {% endif %}
+</div>
+{% endblock %}
